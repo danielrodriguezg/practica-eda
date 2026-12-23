@@ -9,6 +9,6 @@
 
 // Insertar el documento en una colección
 db.orders.insertOne({
-    "status": "CREATED",
+    "status": "CONFIRMED",
     "orderId": "order123"
 });

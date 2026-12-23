@@ -20,7 +20,7 @@ CREATE INDEX idx_outbox_event_event_type ON outbox_event (event_type);
 
 --Hagamos una insert de prueba
 INSERT INTO outbox_event (aggregate_type, aggregate_id, event_type, payload)
-VALUES ('Order', 'order123', 'OrderCreated', '{"orderId": "order123", "status": "CREATED"}');
+VALUES ('Order', 'order123', 'OrderCreated', '{"orderId": "order123", "status": "CREATED", "amount": 100}');
 
 --select sencillo
 select * from outbox_event oe ;
@@ -29,8 +29,12 @@ select * from outbox_event oe ;
 create table purchase_order (
 	id BIGSERIAL primary key, --clave primaria de la tabla
 	order_id VARCHAR(255) not null, --orderId del JSON
-	status VARCHAR(255) not null	
+	status VARCHAR(255) not null, --CREATED, CONFIRMED o CANCELLED
+	amount NUMERIC not null
 );
 
 --Usamos indices para mejorar el performance de la tabla
 CREATE INDEX idx_purchase_order_order_id ON purchase_order (order_id);
+
+--La orden del evento de prueba
+INSERT INTO purchase_order (order_id, status, amount) VALUES ('order123', 'CREATED', 100);
