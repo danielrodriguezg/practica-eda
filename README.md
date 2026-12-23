@@ -5,7 +5,7 @@
 Este proyecto es una implementación práctica del **Patrón Saga** utilizando **Spring Boot** y **Apache Kafka**. El objetivo es demostrar cómo manejar **transacciones distribuidas** en una arquitectura de microservicios basada en eventos.
 
 ## 🚀 **Características principales**
-- Implementación del **Patrón Saga** (Orquestada y Coreografiada).
+- Implementación del **Patrón Saga** (Coreografiada).
 - Uso de **Kafka** como sistema de mensajería para la comunicación entre servicios.
 - Manejo de **errores y compensaciones** para garantizar la consistencia de los datos.
 - Ejemplo práctico de un sistema de pedidos en línea con los siguientes servicios:
@@ -37,7 +37,7 @@ El proyecto está dividido en los siguientes módulos:
 ## 🚀 **Cómo ejecutar el proyecto**
 
 ### **Requisitos previos**
-- Java 17 o superior.
+- JDK 17 (Gradle 8.13 no arranca con versiones muy nuevas, como la 27).
 - Docker.
 - Git.
 - IntelliJ Community (o Ultimate en caso que tengas licencia paga).
@@ -46,6 +46,35 @@ El proyecto está dividido en los siguientes módulos:
 1. Clona el repositorio:
    ```bash
    git clone https://github.com/danielrodriguezg/practica-eda
+   cd practica-eda
+   ```
+2. Levanta Postgres, Kafka y Mongo (las tablas se crean solas la primera vez):
+   ```bash
+   docker compose -f docker/producer/docker-compose.yaml up -d
+   docker compose -f docker/consumer/docker-compose.yml up -d
+   ```
+3. Arranca cada microservicio en su propia terminal:
+   ```bash
+   cd microservices/CompanyMessageBroker/eda && ./gradlew bootRun
+   ```
+   ```bash
+   cd microservices/CompanyClient/eda && ./gradlew bootRun
+   ```
+4. Crea órdenes y mira cómo termina la saga en Postgres y en Mongo:
+   ```bash
+   curl -X POST localhost:8090/orders -H 'Content-Type: application/json' -d '{"amount": 500}'   # se confirma
+   curl -X POST localhost:8090/orders -H 'Content-Type: application/json' -d '{"amount": 5000}'  # se rechaza y se cancela
+   docker exec postgres psql -U admin practicando-eda -c 'select * from purchase_order'
+   docker exec mongodb mongosh -u root -p root --quiet --eval 'db.getSiblingDB("practicando-eda-mongo").orders.find()'
+   ```
+
+### **Flujo de la saga**
+`POST /orders` → `OrderService` guarda la orden y el evento en Postgres (misma transacción) → `OrderEventPublisher` (**producer**) envía el evento a `orders-topic` y lo borra de `outbox_event` → `OrderEventListener` (**consumer**) lo recibe → `OrderService` acepta la orden (monto hasta 1000) o la rechaza, y lo guarda en Mongo → la respuesta viaja por `orders-result-topic` → `OrderSaga` en CompanyMessageBroker deja la orden en `CONFIRMED` o la compensa dejándola en `CANCELLED`.
+
+Si tu base de Postgres se creó antes de que existiera `amount`, agrega la columna:
+```bash
+docker exec postgres psql -U admin practicando-eda -c 'ALTER TABLE purchase_order ADD COLUMN IF NOT EXISTS amount NUMERIC NOT NULL DEFAULT 0'
+```
 
 ### **Videos y canales**
 - Canal de YouTube: https://www.youtube.com/@hustlebones16

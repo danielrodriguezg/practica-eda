@@ -3,11 +3,24 @@ server:
 spring:
   application:
     name: CompanyClient
-  kafka:
-    consumer:
-      enable-auto-commit: false
-    listener:
-      ack-mode: manual
-    properties:
-      retries: 3
-      retry-backoff-ms: 1000
+  data:
+    mongodb:
+      uri: mongodb://root:root@localhost:27017/practicando-eda-mongo?authSource=admin
+  cloud:
+    stream:
+      bindings:
+        orderCreated-in-0: # <nombre del bean>-in-0, lo que recibe la función
+          destination: orders-topic
+          group: company-client # sin group, se pierden los mensajes enviados con la app apagada
+        orderCreated-out-0: # lo que devuelve la función
+          destination: orders-result-topic
+      kafka:
+        binder:
+          brokers: localhost:9092
+        bindings:
+          orderCreated-in-0:
+            consumer:
+              enable-dlq: true # tras 3 intentos fallidos va a error.orders-topic.company-client
+          orderCreated-out-0:
+            producer:
+              sync: true # si no se puede responder, el mensaje de entrada se reintenta

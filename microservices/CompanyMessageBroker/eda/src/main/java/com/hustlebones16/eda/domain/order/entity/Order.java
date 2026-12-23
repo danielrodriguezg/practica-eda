@@ -4,9 +4,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity
+@Table(name = "purchase_order") // "order" es palabra reservada en SQL
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,8 +22,6 @@ public class Order {
     private Long id;
 
     private String orderId;
-    private String status;
-    public String toJson(){
-        return "prueba mandar un mensajito a kafka";
-    }
+    private String status;        // CREATED -> CONFIRMED o CANCELLED
+    private BigDecimal amount;
 }

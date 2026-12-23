@@ -3,14 +3,25 @@ server:
 spring:
   application:
     name: CompanyMessageBroker
+  datasource:
+    url: jdbc:postgresql://localhost:5432/practicando-eda
+    username: admin
+    password: admin
   cloud:
     stream:
       bindings:
-        output:
+        output: # nombre que usa StreamBridge en OrderEventPublisher
           destination: orders-topic
-        input:
-          destination: orders-topic
-          binder: kafka
-    kafka:
-      binder:
-        broker: 127.0.0.1:9092
+        orderResult-in-0: # bean Consumer de OrderSaga
+          destination: orders-result-topic
+          group: company-message-broker
+      kafka:
+        binder:
+          brokers: localhost:9092
+        bindings:
+          output:
+            producer:
+              sync: true # espera la confirmación de Kafka antes de borrar del outbox
+          orderResult-in-0:
+            consumer:
+              enable-dlq: true
